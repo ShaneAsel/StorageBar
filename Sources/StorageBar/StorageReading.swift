@@ -11,13 +11,27 @@ struct StorageReading: Sendable {
 
     var used: Int64 { total - available }
     var fraction: Double { total > 0 ? Double(used) / Double(total) : 0 }
+
     var label: String {
-        let usesTerabytes = total >= 1_000_000_000_000
-        let divisor: Double = usesTerabytes ? 1_000_000_000_000 : 1_000_000_000
-        let unit = usesTerabytes ? "TB" : "GB"
-        let usedCapacity = Double(used) / divisor
-        let totalCapacity = Double(total) / divisor
-        return "\(usedCapacity.formatted(.number.precision(.fractionLength(1)))) / \(totalCapacity.formatted(.number.precision(.fractionLength(1)))) \(unit) used"
+        let capacity = Self.displayAmount(total)
+        let consumed = Self.displayAmount(used)
+        let showUnit = used != 0 && consumed.unit != capacity.unit
+        let prefix = showUnit ? "\(consumed.value) \(consumed.unit)" : consumed.value
+        return "\(prefix) / \(capacity.value) \(capacity.unit) used"
+    }
+
+    private static func displayAmount(_ bytes: Int64) -> (value: String, unit: String) {
+        let divisor: Int64
+        let unit: String
+        switch bytes {
+        case 1_000_000_000_000...: (divisor, unit) = (1_000_000_000_000, "TB")
+        case 1_000_000_000...: (divisor, unit) = (1_000_000_000, "GB")
+        case 1_000_000...: (divisor, unit) = (1_000_000, "MB")
+        case 1_000...: (divisor, unit) = (1_000, "KB")
+        default: return (bytes.formatted(), "B")
+        }
+        let amount = Double(bytes) / Double(divisor)
+        return (amount.formatted(.number.precision(.fractionLength(1))), unit)
     }
 
     static func read(volume: URL) throws -> StorageReading {
