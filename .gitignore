@@ -1,0 +1,13 @@
+.build/
+dist/
+.DS_Store
+
+.env*
+.dev.vars*
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+.DS_Store
+.openai/
